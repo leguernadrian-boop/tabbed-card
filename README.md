@@ -1,5 +1,7 @@
 # Tabbed Card
 
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+
 > **Actively maintained fork** of [kinghat/tabbed-card](https://github.com/kinghat/tabbed-card) — huge thanks to [@kinghat](https://github.com/kinghat) for creating this card. This fork keeps existing configurations working and adds: a working visual editor, cards that stay mounted when their tab is hidden (map / picture / conditional cards keep working), a fix for the `CustomElementRegistry` define error, a `defaultTabIndex` that actually selects the tab, and an optional `rememberTab` option.
 
 A custom card for home assistant that utilizes tabs to segregate individual cards.
