@@ -24,6 +24,7 @@ options?:
   defaultTabIndex?: number
   rememberTab?: boolean
   storageKey?: string
+  style?: 'default' | 'mushroom'
 styles?:
 attributes?:
   label?: string
@@ -99,12 +100,35 @@ You can apply global and per tab configuration to your card. Global configuratio
 | `defaultTabIndex` | `0`     | tab to display on first render |
 | `rememberTab`     | `false` | remember the last active tab across reloads (localStorage) |
 | `storageKey`      | auto    | custom localStorage key when several tabbed cards share a view |
+| `style`           | `default` | `mushroom` for Mushroom Cards look: pill tabs with icon circles, following your theme (and `--mush-*` variables when Mushroom is installed) |
 
 ```yaml
 type: custom:tabbed-card
 options:
   defaultTabIndex: 1 # in a 0 based index, the second tab would be the active tab on render
 tabs: ...
+```
+
+Mushroom style example:
+
+```yaml
+type: custom:tabbed-card
+options:
+  style: mushroom
+  rememberTab: true
+tabs:
+  - card:
+      type: custom:mushroom-light-card
+      entity: light.living_room
+    attributes:
+      label: Living room
+      icon: mdi:sofa
+  - card:
+      type: custom:mushroom-media-player-card
+      entity: media_player.living_room
+    attributes:
+      label: Music
+      icon: mdi:music
 ```
 
 ### **Styling**

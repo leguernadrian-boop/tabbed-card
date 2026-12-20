@@ -39,6 +39,11 @@ export interface TabbedCardConfig extends LovelaceCardConfig {
     rememberTab?: boolean;
     /** Custom localStorage key when several tabbed cards share a view. */
     storageKey?: string;
+    /**
+     * Tab bar style. "default" is the Material tab bar; "mushroom"
+     * matches the Mushroom Cards look (pill tabs, icon circles).
+     */
+    style?: "default" | "mushroom";
   };
   styles?: Record<string, string>;
   attributes?: TabAttributes;
@@ -168,13 +173,14 @@ export class TabbedCard extends LitElement {
   }
 
   private _onTabActivated(ev: MwcTabBarEvent) {
-    this.selectedTabIndex = ev.detail.index;
+    this._selectTab(ev.detail.index);
+  }
+
+  private _selectTab(index: number) {
+    this.selectedTabIndex = index;
     if (this._config?.options?.rememberTab) {
       try {
-        localStorage.setItem(
-          this._storageKey(this._config),
-          String(ev.detail.index),
-        );
+        localStorage.setItem(this._storageKey(this._config), String(index));
       } catch {
         /* storage unavailable */
       }
@@ -195,7 +201,44 @@ export class TabbedCard extends LitElement {
     if (!this.hass || !this._config || !this._tabs.length) {
       return html``;
     }
+    const mushroom = this._config.options?.style === "mushroom";
     return html`
+      ${mushroom
+        ? html`
+            <nav
+              class="mushroom-tabs"
+              role="tablist"
+              style=${styleMap(this._config.styles ?? {})}
+            >
+              ${this._tabs.map(
+                (tab, index) => html`
+                  <button
+                    class="mushroom-tab ${index === this.selectedTabIndex
+                      ? "active"
+                      : ""}"
+                    role="tab"
+                    aria-selected=${index === this.selectedTabIndex}
+                    style=${ifDefined(
+                      tab.styles ? styleMap(tab.styles) : undefined,
+                    )}
+                    @click=${() => this._selectTab(index)}
+                  >
+                    ${tab.attributes.icon
+                      ? html`<span class="mushroom-icon">
+                          <ha-icon icon=${tab.attributes.icon}></ha-icon>
+                        </span>`
+                      : nothing}
+                    ${tab.attributes.label
+                      ? html`<span class="mushroom-label"
+                          >${tab.attributes.label}</span
+                        >`
+                      : nothing}
+                  </button>
+                `,
+              )}
+            </nav>
+          `
+        : html`
       <mwc-tab-bar
         @MDCTabBar:activated=${this._onTabActivated}
         style=${styleMap(this._styles)}
@@ -224,6 +267,7 @@ export class TabbedCard extends LitElement {
           `,
         )}
       </mwc-tab-bar>
+          `}
       <section>
         ${this._tabs.map(
           (tab, index) => html`
@@ -239,6 +283,80 @@ export class TabbedCard extends LitElement {
   static styles = css`
     article[hidden] {
       display: none;
+    }
+
+    /* --- Mushroom style (options.style: mushroom) --- */
+    .mushroom-tabs {
+      display: flex;
+      gap: var(--mush-spacing, 12px);
+      padding: var(--mush-card-padding, 12px);
+      overflow-x: auto;
+      scrollbar-width: none;
+      font-family: var(--mush-card-primary-font-family, inherit);
+    }
+    .mushroom-tabs::-webkit-scrollbar {
+      display: none;
+    }
+    .mushroom-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex: 0 0 auto;
+      padding: 6px 14px 6px 6px;
+      border: none;
+      border-radius: var(--mush-control-border-radius, 999px);
+      background: var(
+        --mush-chip-background,
+        rgba(var(--rgb-primary-text-color), 0.05)
+      );
+      color: var(--secondary-text-color);
+      font: inherit;
+      font-size: var(--mush-card-primary-font-size, 14px);
+      font-weight: var(--mush-card-primary-font-weight, 500);
+      cursor: pointer;
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mushroom-tab:not(:has(.mushroom-icon)) {
+      padding-left: 14px;
+    }
+    .mushroom-tab:hover {
+      color: var(--primary-text-color);
+      background: rgba(var(--rgb-primary-color), 0.12);
+    }
+    .mushroom-tab:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+    .mushroom-tab.active {
+      background: rgba(var(--rgb-primary-color), 0.18);
+      color: var(--primary-text-color);
+      box-shadow: inset 0 0 0 1px rgba(var(--rgb-primary-color), 0.35);
+    }
+    .mushroom-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--mush-icon-size, 36px);
+      height: var(--mush-icon-size, 36px);
+      border-radius: var(--mush-icon-border-radius, 50%);
+      background: rgba(var(--rgb-primary-text-color), 0.08);
+      color: var(--secondary-text-color);
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+      --mdc-icon-size: var(--mush-icon-symbol-size, 20px);
+    }
+    .mushroom-tab.active .mushroom-icon {
+      background: rgba(var(--rgb-primary-color), 0.25);
+      color: var(--primary-color);
+    }
+    .mushroom-label {
+      white-space: nowrap;
+      line-height: 1.2;
     }
   `;
 }
