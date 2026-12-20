@@ -103,6 +103,21 @@ export class TabbedCardEditor extends LitElement {
               })}
           />
         </label>
+        <label>
+          Style
+          <select
+            .value=${options.style ?? "default"}
+            @change=${(ev: Event) =>
+              this._updateOptions({
+                style: (ev.target as HTMLSelectElement).value as
+                  | "default"
+                  | "mushroom",
+              })}
+          >
+            <option value="default">Default</option>
+            <option value="mushroom">Mushroom</option>
+          </select>
+        </label>
         <label class="check">
           <input
             type="checkbox"
@@ -148,7 +163,8 @@ export class TabbedCardEditor extends LitElement {
       align-items: center;
       gap: 8px;
     }
-    input {
+    input,
+    select {
       padding: 8px;
       border-radius: 6px;
       border: 1px solid var(--divider-color);
