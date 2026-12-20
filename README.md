@@ -1,14 +1,20 @@
 # Tabbed Card
 
+> **Actively maintained fork** of [kinghat/tabbed-card](https://github.com/kinghat/tabbed-card) — huge thanks to [@kinghat](https://github.com/kinghat) for creating this card. This fork keeps existing configurations working and adds: a working visual editor, cards that stay mounted when their tab is hidden (map / picture / conditional cards keep working), a fix for the `CustomElementRegistry` define error, a `defaultTabIndex` that actually selects the tab, and an optional `rememberTab` option.
+
 A custom card for home assistant that utilizes tabs to segregate individual cards.
 
 ![Tabbed Card](assets/tabbed-card.png)
 
 ## Installation
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/integration)
+Add this repository as a **custom repository** in [HACS](https://hacs.xyz) (category: Dashboard):
 
-Use [HACS](https://hacs.xyz) or follow this [guide](https://github.com/thomasloven/hass-config/wiki/Lovelace-Plugins)
+```
+https://github.com/leguernadrian-boop/tabbed-card
+```
+
+Then install "Tabbed Card" from HACS and add it to a dashboard. Manual install: download `tabbed-card.js` from the latest release, put it in `config/www/`, and add it as a dashboard resource (`/local/tabbed-card.js`, type: JavaScript module).
 
 ## Card Schema
 
@@ -16,6 +22,8 @@ Use [HACS](https://hacs.xyz) or follow this [guide](https://github.com/thomaslov
 type: custom:tabbed-card
 options?:
   defaultTabIndex?: number
+  rememberTab?: boolean
+  storageKey?: string
 styles?:
 attributes?:
   label?: string
@@ -89,6 +97,8 @@ You can apply global and per tab configuration to your card. Global configuratio
 | Property          | Default | Description                    |
 | ----------------- | ------- | ------------------------------ |
 | `defaultTabIndex` | `0`     | tab to display on first render |
+| `rememberTab`     | `false` | remember the last active tab across reloads (localStorage) |
+| `storageKey`      | auto    | custom localStorage key when several tabbed cards share a view |
 
 ```yaml
 type: custom:tabbed-card

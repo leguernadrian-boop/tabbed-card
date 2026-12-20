@@ -1,208 +1,170 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import {
-  LitElement,
-  // html,
-  // TemplateResult,
-  // css,
-  // CSSResultGroup
-} from "lit";
-import {
-  // HomeAssistant,
-  // fireEvent,
-  LovelaceCardEditor,
-  LovelaceCard,
-} from "custom-card-helpers";
+import { LitElement, html, css, nothing } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import type { HomeAssistant } from "custom-card-helpers";
+import type { TabbedCardConfig } from "./tabbed-card";
 
-// import { ScopedRegistryHost } from "@lit-labs/scoped-registry-mixin";
-import { BoilerplateCardConfig } from "./types";
-import { customElement, state } from "lit/decorators.js";
-// import { formfieldDefinition } from "../elements/formfield";
-// import { selectDefinition } from "../elements/select";
-// import { switchDefinition } from "../elements/switch";
-// import { textfieldDefinition } from "../elements/textfield";
-
+/**
+ * Visual editor: tab labels/icons, default tab and remember-tab option.
+ * The card inside each tab is still configured in YAML (the editor says so
+ * and never drops existing card configs).
+ */
 @customElement("tabbed-card-editor")
 export class TabbedCardEditor extends LitElement {
-  @state() private _config?: BoilerplateCardConfig;
-  @state() private _helpers?: any;
+  @property({ attribute: false }) public hass?: HomeAssistant;
+  @state() private _config?: TabbedCardConfig;
 
-  public setConfig(config: BoilerplateCardConfig): void {
+  public setConfig(config: TabbedCardConfig): void {
     this._config = config;
-
-    this.loadCardHelpers();
   }
 
-  private async loadCardHelpers(): Promise<void> {
-    this._helpers = await (window as any).loadCardHelpers();
+  private _fire(config: TabbedCardConfig) {
+    this._config = config;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
-  // setConfig(config) {
-  //   this._config = config;
-  // }
 
-  // configChanged(newConfig) {
-  //   const event = new Event("config-changed", {
-  //     bubbles: true,
-  //     composed: true,
-  //   });
-  //   event.detail = { config: newConfig };
-  //   this.dispatchEvent(event);
-  // }
+  private _updateTab(index: number, key: "label" | "icon", value: string) {
+    if (!this._config) return;
+    const tabs = this._config.tabs.map((tab, i) =>
+      i === index
+        ? {
+            ...tab,
+            attributes: {
+              ...tab.attributes,
+              [key]: value || undefined,
+            },
+          }
+        : tab,
+    );
+    this._fire({ ...this._config, tabs });
+  }
+
+  private _updateOptions(patch: Partial<TabbedCardConfig["options"]>) {
+    if (!this._config) return;
+    this._fire({
+      ...this._config,
+      options: { ...this._config.options, ...patch },
+    });
+  }
+
+  render() {
+    if (!this._config) return nothing;
+    const options = this._config.options ?? {};
+    return html`
+      <div class="editor">
+        ${this._config.tabs.map(
+          (tab, index) => html`
+            <fieldset>
+              <legend>Tab ${index + 1} (${tab.card?.type ?? "card"})</legend>
+              <label>
+                Label
+                <input
+                  .value=${tab.attributes?.label ?? ""}
+                  @change=${(ev: Event) =>
+                    this._updateTab(
+                      index,
+                      "label",
+                      (ev.target as HTMLInputElement).value,
+                    )}
+                />
+              </label>
+              <label>
+                Icon (e.g. mdi:fire)
+                <input
+                  .value=${tab.attributes?.icon ?? ""}
+                  @change=${(ev: Event) =>
+                    this._updateTab(
+                      index,
+                      "icon",
+                      (ev.target as HTMLInputElement).value,
+                    )}
+                />
+              </label>
+            </fieldset>
+          `,
+        )}
+        <label>
+          Default tab (0-based)
+          <input
+            type="number"
+            min="0"
+            max=${this._config.tabs.length - 1}
+            .value=${String(options.defaultTabIndex ?? 0)}
+            @change=${(ev: Event) =>
+              this._updateOptions({
+                defaultTabIndex: Number(
+                  (ev.target as HTMLInputElement).value,
+                ),
+              })}
+          />
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
+            .checked=${!!options.rememberTab}
+            @change=${(ev: Event) =>
+              this._updateOptions({
+                rememberTab: (ev.target as HTMLInputElement).checked,
+              })}
+          />
+          Remember the last active tab
+        </label>
+        <p class="note">
+          The card inside each tab is configured in YAML. Switch to the code
+          editor to add, remove or change tabs' cards — nothing is lost by
+          using this editor.
+        </p>
+      </div>
+    `;
+  }
+
+  static styles = css`
+    .editor {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      color: var(--primary-text-color);
+    }
+    fieldset {
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+    }
+    label.check {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+    }
+    input {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--divider-color);
+      background: var(--card-background-color);
+      color: var(--primary-text-color);
+    }
+    .note {
+      font-size: 13px;
+      color: var(--secondary-text-color);
+      margin: 0;
+    }
+  `;
 }
-
-// @customElement("boilerplate-card-editor")
-// export class BoilerplateCardEditor
-//   extends ScopedRegistryHost(LitElement)
-//   implements LovelaceCardEditor
-// {
-//   @property({ attribute: false }) public hass?: HomeAssistant;
-
-//   @state() private _config?: BoilerplateCardConfig;
-
-//   @state() private _helpers?: any;
-
-//   private _initialized = false;
-
-//   static elementDefinitions = {
-//     ...textfieldDefinition,
-//     ...selectDefinition,
-//     ...switchDefinition,
-//     ...formfieldDefinition,
-//   };
-
-//   public setConfig(config: BoilerplateCardConfig): void {
-//     this._config = config;
-
-//     this.loadCardHelpers();
-//   }
-
-//   protected shouldUpdate(): boolean {
-//     if (!this._initialized) {
-//       this._initialize();
-//     }
-
-//     return true;
-//   }
-
-//   get _name(): string {
-//     return this._config?.name || "";
-//   }
-
-//   get _entity(): string {
-//     return this._config?.entity || "";
-//   }
-
-//   get _show_warning(): boolean {
-//     return this._config?.show_warning || false;
-//   }
-
-//   get _show_error(): boolean {
-//     return this._config?.show_error || false;
-//   }
-
-//   protected render(): TemplateResult | void {
-//     if (!this.hass || !this._helpers) {
-//       return html``;
-//     }
-
-//     // You can restrict on domain type
-//     const entities = Object.keys(this.hass.states);
-
-//     return html`
-//       <mwc-select
-//         naturalMenuWidth
-//         fixedMenuPosition
-//         label="Entity (Required)"
-//         .configValue=${"entity"}
-//         .value=${this._entity}
-//         @selected=${this._valueChanged}
-//         @closed=${(ev) => ev.stopPropagation()}
-//       >
-//         ${entities.map((entity) => {
-//           return html`<mwc-list-item .value=${entity}
-//             >${entity}</mwc-list-item
-//           >`;
-//         })}
-//       </mwc-select>
-//       <mwc-textfield
-//         label="Name (Optional)"
-//         .value=${this._name}
-//         .configValue=${"name"}
-//         @input=${this._valueChanged}
-//       ></mwc-textfield>
-//       <mwc-formfield
-//         .label=${`Toggle warning ${this._show_warning ? "off" : "on"}`}
-//       >
-//         <mwc-switch
-//           .checked=${this._show_warning !== false}
-//           .configValue=${"show_warning"}
-//           @change=${this._valueChanged}
-//         ></mwc-switch>
-//       </mwc-formfield>
-//       <mwc-formfield
-//         .label=${`Toggle error ${this._show_error ? "off" : "on"}`}
-//       >
-//         <mwc-switch
-//           .checked=${this._show_error !== false}
-//           .configValue=${"show_error"}
-//           @change=${this._valueChanged}
-//         ></mwc-switch>
-//       </mwc-formfield>
-//     `;
-//   }
-
-//   private _initialize(): void {
-//     if (this.hass === undefined) return;
-//     if (this._config === undefined) return;
-//     if (this._helpers === undefined) return;
-//     this._initialized = true;
-//   }
-
-//   private async loadCardHelpers(): Promise<void> {
-//     this._helpers = await (window as any).loadCardHelpers();
-//   }
-
-//   private _valueChanged(ev): void {
-//     if (!this._config || !this.hass) {
-//       return;
-//     }
-//     const target = ev.target;
-//     if (this[`_${target.configValue}`] === target.value) {
-//       return;
-//     }
-//     if (target.configValue) {
-//       if (target.value === "") {
-//         const tmpConfig = { ...this._config };
-//         delete tmpConfig[target.configValue];
-//         this._config = tmpConfig;
-//       } else {
-//         this._config = {
-//           ...this._config,
-//           [target.configValue]:
-//             target.checked !== undefined ? target.checked : target.value,
-//         };
-//       }
-//     }
-//     fireEvent(this, "config-changed", { config: this._config });
-//   }
-
-//   static styles: CSSResultGroup = css`
-//     mwc-select,
-//     mwc-textfield {
-//       margin-bottom: 16px;
-//       display: block;
-//     }
-//     mwc-formfield {
-//       padding-bottom: 8px;
-//     }
-//     mwc-switch {
-//       --mdc-theme-secondary: var(--switch-checked-color);
-//     }
-//   `;
-// }
 
 declare global {
   interface HTMLElementTagNameMap {
-    "tabbed-card-editor": LovelaceCardEditor;
-    "hui-error-card": LovelaceCard;
+    "tabbed-card-editor": TabbedCardEditor;
   }
 }
