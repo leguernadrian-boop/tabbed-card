@@ -8,7 +8,6 @@
 
 A custom card for home assistant that utilizes tabs to segregate individual cards.
 
-![Tabbed Card](assets/tabbed-card.png)
 
 ## Installation
 
